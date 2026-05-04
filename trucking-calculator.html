@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Truck Run Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e0f;
+    --bg2: #161618;
+    --bg3: #1e1e21;
+    --border: #2e2e33;
+    --amber: #f5a623;
+    --amber-dim: #a06a0f;
+    --text: #e8e6e0;
+    --text2: #8a8880;
+    --text3: #555450;
+    --blue: #378ADD;
+    --red: #E24B4A;
+    --green: #639922;
+    --radius: 6px;
+    --radius-lg: 10px;
+  }
+
+  html { background: var(--bg); color: var(--text); font-family: 'IBM Plex Sans', sans-serif; font-size: 14px; line-height: 1.5; min-height: 100%; }
+
+  body { min-height: 100vh; }
+
+  /* HEADER */
+  .site-header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+  }
+  .site-header .logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+  .site-header .logo span { color: var(--text2); font-weight: 400; }
+  .add-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--amber);
+    color: #0e0e0f;
+    border: none;
+    border-radius: var(--radius);
+    padding: 7px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .add-btn:hover { opacity: 0.85; }
+  .add-btn svg { width: 14px; height: 14px; }
+
+  /* BOARD */
+  .board {
+    display: flex;
+    gap: 1px;
+    min-height: calc(100vh - 56px);
+    background: var(--border);
+  }
+
+  /* CARD */
+  .calc-card {
+    background: var(--bg);
+    flex: 1;
+    min-width: 300px;
+    max-width: 480px;
+    display: flex;
+    flex-direction: column;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+
+  .card-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg2);
+  }
+  .run-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--amber);
+    cursor: text;
+    border-bottom: 1px dashed var(--amber-dim);
+    padding-bottom: 1px;
+    outline: none;
+    min-width: 40px;
+    max-width: 220px;
+  }
+  .run-label:focus {
+    border-bottom-color: var(--amber);
+    background: rgba(245,166,35,0.07);
+    border-radius: 2px;
+    padding: 1px 5px;
+  }
+  .run-label-hint {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-left: 6px;
+    letter-spacing: 0;
+    font-weight: 400;
+    text-transform: none;
+    transition: opacity 0.2s;
+  }
+  .close-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+  .close-btn:hover { color: var(--red); }
+
+  .card-body { padding: 20px; flex: 1; overflow-y: auto; }
+
+  /* FIELDS */
+  .field-group { margin-bottom: 20px; }
+  .group-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text2);
+  }
+  .field input[type="date"],
+  .field input[type="number"] {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 8px 10px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+    color-scheme: dark;
+  }
+  .field input:focus { border-color: var(--amber-dim); }
+  .field input[type="number"] { -moz-appearance: textfield; }
+  .field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* SLIDER */
+  .slider-wrap { display: flex; align-items: center; gap: 10px; }
+  .slider-wrap input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  .slider-wrap input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--amber);
+    cursor: pointer;
+  }
+  .slider-wrap input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--amber);
+    border: none;
+    cursor: pointer;
+  }
+  .slider-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--amber);
+    min-width: 42px;
+    text-align: right;
+  }
+
+  /* CALC BUTTON */
+  .calc-btn {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--amber-dim);
+    border-radius: var(--radius);
+    color: var(--amber);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    margin-top: 4px;
+  }
+  .calc-btn:hover { background: rgba(245,166,35,0.08); border-color: var(--amber); }
+  .calc-btn:active { transform: scale(0.99); }
+
+  /* RESULT */
+  .result-block { display: none; margin-top: 20px; }
+  .result-block.show { display: block; }
+
+  .result-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .metric {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .metric.full { grid-column: 1 / -1; }
+  .metric-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 4px;
+  }
+  .metric-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .metric-val.amber { color: var(--amber); }
+  .metric-sub {
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 3px;
+  }
+
+  /* LOG */
+  .log-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+    margin-top: 16px;
+  }
+  .log-entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+  .log-time {
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text2);
+    min-width: 148px;
+    font-size: 11px;
+  }
+  .log-desc { color: var(--text); flex: 1; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-align: center;
+    padding: 2rem;
+    min-width: 200px;
+    background: var(--bg);
+  }
+  .empty-state .icon {
+    font-size: 36px;
+    opacity: 0.3;
+  }
+
+  .time-pair { display: flex; align-items: center; gap: 4px; }
+  .time-pair input { width: 48px !important; text-align: center; }
+  .time-sep { color: var(--text2); font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 600; line-height: 1; margin-bottom: 1px; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="logo">Truck Run <span>/ ETA Calculator</span></div>
+  <button class="add-btn" onclick="addCalculator()">
+    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="7" y1="1" x2="7" y2="13"/><line x1="1" y1="7" x2="13" y2="7"/>
+    </svg>
+    Add Run
+  </button>
+</header>
+
+<div class="board" id="board">
+  <div class="empty-state" id="emptyState">
+    <div class="icon">🚛</div>
+    <div>No runs yet.<br>Press <strong style="color:var(--amber)">+ Add Run</strong> to start.</div>
+  </div>
+</div>
+
+<script>
+let runCount = 0;
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function fmtTime(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+function fmtDate(d) {
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return days[d.getDay()] + ' ' + months[d.getMonth()] + ' ' + d.getDate();
+}
+
+function fmtDateTime(d) { return fmtDate(d) + ' ' + fmtTime(d); }
+
+function fmtDur(h) {
+  const hrs = Math.floor(h);
+  const mins = Math.round((h - hrs) * 60);
+  if (mins === 0) return hrs + 'h';
+  return hrs + 'h ' + mins + 'm';
+}
+
+function getNow() {
+  const now = new Date();
+  now.setSeconds(0, 0);
+  now.setMinutes(Math.round(now.getMinutes() / 5) * 5);
+  return now;
+}
+
+function addCalculator() {
+  runCount++;
+  const id = 'run-' + runCount;
+  const num = runCount;
+
+  document.getElementById('emptyState')?.remove();
+
+  const now = getNow();
+  const dateVal = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate());
+  const timeHH = now.getHours();
+  const timeMM = now.getMinutes();
+
+  const card = document.createElement('div');
+  card.className = 'calc-card';
+  card.id = id;
+  card.innerHTML = `
+    <div class="card-header">
+      <div style="display:flex;align-items:center;gap:0;">
+        <span class="run-label" contenteditable="true" spellcheck="false"
+          title="Click to rename"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}"
+          onblur="if(!this.textContent.trim())this.textContent='Run #${num}';">Run #${num}</span>
+
+      </div>
+      <button class="close-btn" onclick="removeCard('${id}')" title="Remove">&#x2715;</button>
+    </div>
+    <div class="card-body">
+
+      <div class="field-group">
+        <div class="group-label">Load details</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Load date</label>
+            <input type="date" id="${id}-date" value="${dateVal}" />
+          </div>
+          <div class="field">
+            <label>Load time (24h)</label>
+            <div class="time-pair">
+              <input type="number" id="${id}-hh" min="0" max="23" step="1" value="${timeHH}" placeholder="HH" />
+              <span class="time-sep">:</span>
+              <input type="number" id="${id}-mm" min="0" max="59" step="5" value="${timeMM}" placeholder="MM" />
+            </div>
+          </div>
+          <div class="field full">
+            <label>Total transit hours</label>
+            <input type="number" id="${id}-transit" min="0.5" max="200" step="0.5" value="14" />
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="group-label">Driver current cycle</div>
+        <div class="field full">
+          <label>Drive hours remaining when loaded</label>
+          <div class="slider-wrap">
+            <input type="range" id="${id}-slider" min="0" max="11" step="0.5" value="8"
+              oninput="document.getElementById('${id}-sval').textContent = parseFloat(this.value).toFixed(1) + 'h'" />
+            <span class="slider-val" id="${id}-sval">8.0h</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calculate('${id}')">Calculate ETA</button>
+
+      <div class="result-block" id="${id}-result">
+        <hr class="result-divider" />
+        <div class="metrics-grid">
+          <div class="metric">
+            <div class="metric-label">Arrival time</div>
+            <div class="metric-val amber" id="${id}-atime">—</div>
+            <div class="metric-sub" id="${id}-adate">—</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Drive hrs left</div>
+            <div class="metric-val" id="${id}-hleft">—</div>
+            <div class="metric-sub" id="${id}-hleftsub">—</div>
+          </div>
+          <div class="metric full">
+            <div class="metric-label">Total elapsed time</div>
+            <div class="metric-val" id="${id}-elapsed">—</div>
+            <div class="metric-sub" id="${id}-breaks">—</div>
+          </div>
+        </div>
+        <div class="log-title">Journey log</div>
+        <div id="${id}-log"></div>
+      </div>
+
+    </div>
+  `;
+
+  document.getElementById('board').appendChild(card);
+}
+
+function removeCard(id) {
+  const card = document.getElementById(id);
+  if (card) {
+    card.style.transition = 'opacity 0.15s';
+    card.style.opacity = '0';
+    setTimeout(() => {
+      card.remove();
+      const board = document.getElementById('board');
+      if (!board.querySelector('.calc-card')) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.id = 'emptyState';
+        empty.innerHTML = '<div class="icon">🚛</div><div>No runs yet.<br>Press <strong style="color:var(--amber)">+ Add Run</strong> to start.</div>';
+        board.appendChild(empty);
+      }
+    }, 150);
+  }
+}
+
+function calculate(id) {
+  const dateVal = document.getElementById(id + '-date').value;
+  const hh = parseInt(document.getElementById(id + '-hh').value) || 0;
+  const mm = parseInt(document.getElementById(id + '-mm').value) || 0;
+  if (!dateVal) { alert('Please set load date and time.'); return; }
+  const timeVal = pad(Math.min(hh,23)) + ':' + pad(Math.min(mm,59));
+
+  const transitHours = parseFloat(document.getElementById(id + '-transit').value);
+  const hoursLeft = parseFloat(document.getElementById(id + '-slider').value);
+
+  if (isNaN(transitHours) || transitHours <= 0) { alert('Please enter valid transit hours.'); return; }
+
+  let current = new Date(dateVal + 'T' + timeVal);
+  const loadStart = new Date(current);
+  let remaining = transitHours;
+  let cycleHours = hoursLeft;
+  let breaks = 0;
+  let log = [];
+
+  log.push({ type: 'event', time: new Date(current), desc: 'Loaded — ' + fmtDur(cycleHours) + ' on cycle' });
+
+  while (remaining > 0) {
+    if (cycleHours <= 0) {
+      log.push({ type: 'break', time: new Date(current), desc: '10h mandatory break' });
+      current = new Date(current.getTime() + 10 * 3600000);
+      log.push({ type: 'event', time: new Date(current), desc: 'Break ends — cycle reset to 11h' });
+      cycleHours = 11;
+      breaks++;
+    }
+    const driveNow = Math.min(cycleHours, remaining);
+    const segEnd = new Date(current.getTime() + driveNow * 3600000);
+    log.push({ type: 'drive', time: new Date(current), desc: 'Drive ' + fmtDur(driveNow) });
+    current = segEnd;
+    cycleHours -= driveNow;
+    remaining -= driveNow;
+  }
+
+  const hoursAfter = parseFloat(cycleHours.toFixed(1));
+  log.push({ type: 'arrive', time: new Date(current), desc: 'Arrived — ' + fmtDur(hoursAfter) + ' left' });
+
+  document.getElementById(id + '-atime').textContent = fmtTime(current);
+  document.getElementById(id + '-adate').textContent = fmtDate(current);
+  document.getElementById(id + '-hleft').textContent = fmtDur(hoursAfter);
+  document.getElementById(id + '-hleftsub').textContent = hoursAfter <= 0 ? 'Needs rest before unload' : 'before mandatory rest';
+
+  const elapsedH = (current - loadStart) / 3600000;
+  document.getElementById(id + '-elapsed').textContent = fmtDur(Math.round(elapsedH * 10) / 10);
+  document.getElementById(id + '-breaks').textContent = breaks === 0
+    ? 'No breaks required'
+    : breaks + (breaks === 1 ? ' mandatory 10h break' : ' mandatory 10h breaks');
+
+  const logEl = document.getElementById(id + '-log');
+  logEl.innerHTML = '';
+  log.forEach(e => {
+    const dotColor = e.type === 'drive' ? '#378ADD' : e.type === 'break' ? '#E24B4A' : e.type === 'arrive' ? '#639922' : '#555450';
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `<div class="dot" style="background:${dotColor}"></div><span class="log-time">${fmtDateTime(e.time)}</span><span class="log-desc">${e.desc}</span>`;
+    logEl.appendChild(entry);
+  });
+
+  document.getElementById(id + '-result').classList.add('show');
+}
+
+addCalculator();
+</script>
+</body>
+</html>
